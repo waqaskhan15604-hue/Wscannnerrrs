@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>W Love Arbitrage Pro</title>
+<style>
+:root{color-scheme:dark;--bg:#080d16;--card:#111b2a;--line:#26364c;--muted:#9aabc1;--green:#28d7a0;--red:#ff7373;--blue:#6ca9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf4ff;font:14px system-ui,Arial}header{padding:20px 16px;background:#101a29;border-bottom:1px solid var(--line)}h1{font-size:23px;margin:0}header p{color:var(--muted);margin:5px 0 0}main{max-width:1300px;margin:auto;padding:15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.card,.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px}.metric small,.muted{color:var(--muted)}.metric b{display:block;font-size:22px;margin-top:5px}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin:14px 0}.field{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}input,select,button{background:#0a1320;color:#edf4ff;border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}input{width:100px}button{background:#167d65;border:0;font-weight:700;cursor:pointer}button.secondary{background:#203149}button:disabled{opacity:.5}.statuses{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.pill{background:#19283b;padding:6px 9px;border-radius:20px;font-size:12px}.ok{color:var(--green)}.bad{color:var(--red)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:980px}th,td{padding:10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-size:11px;text-transform:uppercase}a{color:#8cbcff}.notice{font-size:12px;color:var(--muted);line-height:1.55;margin-top:12px}.section{margin-top:14px}.section h2{font-size:16px;margin:0 0 10px}.fees{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}.fees label{display:block;color:var(--muted);font-size:12px}.fees input{width:100%;margin-top:5px}.netstatus{font-size:12px;color:var(--muted)}.tag{font-size:11px;padding:4px 7px;border:1px solid var(--line);border-radius:6px}
+</style></head><body>
+<header><h1>W Love Arbitrage Pro</h1><p>Cross-exchange spot scanner · Binance · MEXC · WEEX · Bitget</p></header>
+<main>
+<div class="grid">
+ <div class="card metric"><small>Opportunities</small><b id="opCount">0</b></div><div class="card metric"><small>Common USDT pairs</small><b id="common">—</b></div><div class="card metric"><small>Exchanges online</small><b id="online">—</b></div><div class="card metric"><small>Best net estimate</small><b id="bestNet">—</b></div>
+</div>
+<div class="controls">
+ <label class="field">Minimum gross spread %<input id="minSpread" type="number" min="0" step=".1" value="1"></label>
+ <label class="field">Trade amount (USDT)<input id="amount" type="number" min="1" value="100"></label>
+ <label class="field">Refresh<select id="refresh"><option value="15">15 sec</option><option value="30" selected>30 sec</option><option value="60">60 sec</option></select></label>
+ <button id="scan">Scan now</button><span class="muted" id="last">Not scanned</span>
+</div>
+<div class="statuses" id="statuses"></div>
+<div class="box section"><h2>Trading fee assumptions</h2><p class="muted">Enter your actual spot taker fees from each exchange. Net estimate deducts buy and sell trading fees only.</p>
+<div class="fees">
+<label>Binance fee %<input id="feeBinance" type="number" min="0" step=".001" value="0.1"></label>
+<label>MEXC fee %<input id="feeMEXC" type="number" min="0" step=".001" value="0.1"></label>
+<label>WEEX fee %<input id="feeWEEX" type="number" min="0" step=".001" value="0.1"></label>
+<label>Bitget fee %<input id="feeBitget" type="number" min="0" step=".001" value="0.1"></label>
+<label>Extra cost %<input id="extraFee" type="number" min="0" step=".001" value="0"></label>
+</div></div>
+<div class="box section"><h2>Live arbitrage opportunities</h2><div class="tablewrap"><table><thead><tr><th>Pair</th><th>Buy</th><th>Ask</th><th>Sell</th><th>Bid</th><th>Gross %</th><th>Net est. %</th><th>Net est. USDT</th><th>Trade links</th></tr></thead><tbody id="rows"><tr><td colspan="9">Loading public market prices…</td></tr></tbody></table></div></div>
+<div class="box section"><h2>Deposit / withdrawal network checks</h2><p class="netstatus">Network availability and withdrawal fees are not reliably exposed by all four exchanges through unauthenticated public endpoints. This version does not claim a network is open. Before transferring, check the coin's deposit and withdrawal page on both exchanges and confirm the exact same chain.</p><p><a href="https://www.binance.com/en/my/wallet/account/main/withdrawal/crypto" target="_blank">Binance withdrawals</a> · <a href="https://www.mexc.com/assets/withdraw" target="_blank">MEXC withdrawals</a> · <a href="https://www.weex.com/assets/withdraw" target="_blank">WEEX assets</a> · <a href="https://www.bitget.com/asset/withdraw" target="_blank">Bitget withdrawals</a></p></div>
+<p class="notice">Quotes are public best-bid/best-ask snapshots, not guaranteed fills. Estimated net profit uses the fee percentages you enter and the selected trade amount; it excludes order-book slippage, withdrawal fees, blockchain fees, price movement and transfer time. Use order-book depth and verify deposits/withdrawals manually. Trade links only open exchange markets; this app never places orders or handles API keys. A Vercel Hobby function is not a continuous 24/7 process.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let timer;
+const fee=id=>Math.max(0,Number($(id).value)||0)/100;
+const tradeUrl=(ex,s)=>({Binance:`https://www.binance.com/en/trade/${s.replace('USDT','_USDT')}`,MEXC:`https://www.mexc.com/exchange/${s}`,WEEX:`https://www.weex.com/spot/${s.toLowerCase()}`,Bitget:`https://www.bitget.com/spot/${s}`}[ex]||'#');
+function n(v){return Number(v).toLocaleString(undefined,{maximumSignificantDigits:9})}
+async function scan(){ $('scan').disabled=true;$('scan').textContent='Scanning…';try{
+const r=await fetch('/api/scan',{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'API failed');
+$('online').textContent=`${j.summary.online}/4`;$('common').textContent=j.summary.common.toLocaleString();$('last').textContent='Updated '+new Date(j.timestamp).toLocaleTimeString();
+$('statuses').innerHTML=Object.entries(j.exchanges).map(([k,v])=>`<span class="pill ${v.ok?'ok':'bad'}">${k}: ${v.ok?v.count+' pairs':v.error}</span>`).join('');
+const amount=Math.max(0,Number($('amount').value)||0),min=Number($('minSpread').value)||0;
+const list=j.opportunities.map(x=>{let buyFee=fee('fee'+x.buyExchange),sellFee=fee('fee'+x.sellExchange),gross=(x.sellBid-x.buyAsk)/x.buyAsk*100,net=gross-buyFee-sellFee-fee('extraFee')*100;return {...x,gross,net,profit:amount*net/100};}).filter(x=>x.gross>=min).sort((a,b)=>b.net-a.net);
+$('opCount').textContent=list.length;$('bestNet').textContent=list.length?n(list[0].profit)+' USDT':'—';
+$('rows').innerHTML=list.length?list.slice(0,500).map(x=>`<tr><td><b>${x.symbol}</b></td><td>${x.buyExchange}</td><td>${n(x.buyAsk)}</td><td>${x.sellExchange}</td><td>${n(x.sellBid)}</td><td>${x.gross.toFixed(3)}%</td><td class="${x.net>0?'ok':'bad'}">${x.net.toFixed(3)}%</td><td class="${x.profit>0?'ok':'bad'}">${n(x.profit)}</td><td><a href="${tradeUrl(x.buyExchange,x.symbol)}" target="_blank">Buy</a> · <a href="${tradeUrl(x.sellExchange,x.symbol)}" target="_blank">Sell</a></td></tr>`).join(''):'<tr><td colspan="9">No pairs meet your minimum spread.</td></tr>';
+}catch(e){$('statuses').innerHTML=`<span class="pill bad">${e.message}</span>`;$('rows').innerHTML='<tr><td colspan="9">Could not retrieve quotes. Retry shortly.</td></tr>'}
+finally{$('scan').disabled=false;$('scan').textContent='Scan now'}}
+function schedule(){clearInterval(timer);timer=setInterval(scan,Number($('refresh').value)*1000)}
+$('scan').onclick=scan;$('refresh').onchange=schedule;$('minSpread').onchange=scan;$('amount').onchange=scan;['feeBinance','feeMEXC','feeWEEX','feeBitget','extraFee'].forEach(id=>$(id).onchange=scan);schedule();scan();
+</script></body></html>
